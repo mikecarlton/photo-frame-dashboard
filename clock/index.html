@@ -19,6 +19,14 @@
   #weather { display: flex; align-items: center; gap: 2vw; margin-top: 3vh; font-size: 4.4vw; }
   #icon svg { width: 8vw; height: 8vw; display: block; }
   #carer { font-size: 4.4vw; margin-top: 3vh; }
+  #menu { position: fixed; top: 16px; left: 16px; width: 80px; height: 80px; border-radius: 12px; display: block; }
+  #gallery { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; }
+  #gallery header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; font-size: 40px; }
+  #close { width: 80px; height: 80px; font-size: 48px; color: #fff; background: #333; border: 0; border-radius: 12px; }
+  #grid { flex: 1; overflow-y: auto; padding: 8px 24px 24px; display: grid;
+    grid-template-columns: repeat(auto-fill, 96px); gap: 24px; justify-content: center; align-content: start; }
+  #grid img { width: 96px; height: 96px; border-radius: 8px; display: block; }
+  #empty { font-size: 32px; color: #bbb; text-align: center; margin-top: 10vh; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -29,6 +37,12 @@
   <div id="time"></div>
   <div id="weather" hidden><span id="wtext"></span><span id="icon"></span></div>
   <div id="carer" hidden></div>
+  <img id="menu" src="silhouette.jpg" alt="Videos">
+  <div id="gallery" hidden>
+    <header><span>Videos</span><button id="close" aria-label="Close">&#x2715;</button></header>
+    <div id="grid"></div>
+    <div id="empty" hidden>No videos yet.</div>
+  </div>
 
 <script>
 'use strict';
@@ -132,6 +146,37 @@ window.setCarer = function (name) {
   }
   el.hidden = !name;
 };
+
+// Video gallery: thumbnails from the kiosk app (/gallery/), played by its native player.
+var gallery = document.getElementById('gallery'), grid = document.getElementById('grid'), idle;
+function closeGallery() { gallery.hidden = true; clearTimeout(idle); }
+function poke() { clearTimeout(idle); idle = setTimeout(closeGallery, 60 * 1000); }
+function openGallery() {
+  grid.textContent = '';
+  document.getElementById('empty').hidden = true;
+  gallery.hidden = false;
+  poke();
+  fetch('/gallery/index.json').then(function (r) { return r.json(); }).then(function (names) {
+    document.getElementById('empty').hidden = names.length > 0;
+    names.forEach(function (n) {
+      var img = document.createElement('img');
+      img.src = '/gallery/' + encodeURIComponent(n) + '.jpg';
+      img.alt = n;
+      img.onclick = function () {
+        if (!window.HomeHQ) return;
+        clearTimeout(idle); // restarted by videoDone when the video ends
+        window.HomeHQ.playVideo(n + '.mp4');
+      };
+      grid.appendChild(img);
+    });
+  }).catch(function () { document.getElementById('empty').hidden = false; });
+}
+// Called by the kiosk app whenever it comes back to the page, e.g. after a video.
+window.videoDone = function () { if (!gallery.hidden) poke(); };
+document.getElementById('menu').onclick = openGallery;
+document.getElementById('close').onclick = closeGallery;
+grid.addEventListener('scroll', poke);
+gallery.addEventListener('touchstart', poke);
 
 document.getElementById('place').textContent = 'In ' + PLACE;
 

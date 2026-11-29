@@ -18,6 +18,7 @@ import android.net.NetworkInfo;
 import android.net.Uri;
 import android.net.http.SslError;
 import android.os.Bundle;
+import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -31,6 +32,7 @@ import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.JavascriptInterface;
 import android.webkit.SslErrorHandler;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -42,10 +44,14 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.io.ByteArrayInputStream;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -224,6 +230,14 @@ public class MainActivity extends Activity {
     s.setDomStorageEnabled(true);
     s.setUseWideViewPort(true);
     s.setMediaPlaybackRequiresUserGesture(false);
+    web.addJavascriptInterface(new Object() {
+      @JavascriptInterface
+      public void playVideo(String name) {
+        if (name == null || !name.matches(GALLERY_VIDEO)) return;
+        handler.post(() -> startActivity(new Intent(MainActivity.this, VideoActivity.class)
+            .putExtra(VideoActivity.EXTRA_FILE, name)));
+      }
+    }, "HomeHQ");
     // Keep navigation inside the kiosk. When the kiosk starts at boot before Wi-Fi is up, the
     // first load fails and would stay on the error page, so retry failed main-frame loads.
     // The offline screen covers WebView's error page until a load succeeds.
@@ -366,6 +380,7 @@ public class MainActivity extends Activity {
     web.resumeTimers();
     web.onResume();
     NavigationService.setDashboardVisible(true);
+    web.evaluateJavascript("window.videoDone && window.videoDone()", null);
     if (portalMode) {
       handler.removeCallbacks(portalCheck);
       handler.post(portalCheck);
@@ -476,6 +491,7 @@ public class MainActivity extends Activity {
     if (path.contains("..") || path.contains("//")) {
       return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, null);
     }
+    if (path.startsWith("/gallery/")) return galleryFile(path.substring(9), headers);
     try {
       InputStream in = getAssets().open(LOCAL_ASSETS + path);
       return new WebResourceResponse(mimeFor(path), "utf-8", 200, "OK", headers, in);
@@ -483,6 +499,44 @@ public class MainActivity extends Activity {
       Log.w(TAG, "No bundled file for " + path);
       return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, null);
     }
+  }
+
+  /** Gallery videos and thumbnails pushed by scripts/push-videos.sh. Needs READ_EXTERNAL_STORAGE. */
+  static File galleryDir() {
+    return new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "gallery");
+  }
+
+  static final String GALLERY_VIDEO = "[A-Za-z0-9._-]+\\.mp4";
+
+  /**
+   * /gallery/index.json lists the videos that have a thumbnail, as ["name", ...] sorted by name
+   * (name.mp4 and name.jpg); /gallery/name.jpg is a thumbnail. Videos play natively, not here.
+   */
+  private WebResourceResponse galleryFile(String name, Map<String, String> headers) {
+    File dir = galleryDir();
+    try {
+      if (name.equals("index.json")) {
+        JSONArray list = new JSONArray();
+        String[] files = dir.list();
+        if (files != null) {
+          Arrays.sort(files);
+          for (String f : files) {
+            if (!f.matches(GALLERY_VIDEO)) continue;
+            String base = f.substring(0, f.length() - 4);
+            if (new File(dir, base + ".jpg").isFile()) list.put(base);
+          }
+        }
+        return new WebResourceResponse("application/json", "utf-8", 200, "OK", headers,
+            new ByteArrayInputStream(list.toString().getBytes("UTF-8")));
+      }
+      if (name.matches("[A-Za-z0-9._-]+\\.jpg")) {
+        return new WebResourceResponse("image/jpeg", null, 200, "OK", headers,
+            new FileInputStream(new File(dir, name)));
+      }
+    } catch (IOException e) {
+      Log.w(TAG, "Gallery: " + e);
+    }
+    return new WebResourceResponse("text/plain", "utf-8", 404, "Not Found", headers, null);
   }
 
   static String mimeFor(String path) {
