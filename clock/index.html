@@ -20,12 +20,15 @@
   #icon svg { width: 8vw; height: 8vw; display: block; }
   #carer { font-size: 4.4vw; margin-top: 3vh; }
   #menu { position: fixed; top: 16px; left: 16px; width: 80px; height: 80px; border-radius: 12px; display: block; }
+  #settings { position: fixed; top: 16px; right: 16px; width: 80px; height: 80px; border-radius: 12px;
+    background: #b5b5b5; display: flex; align-items: center; justify-content: center; }
+  #settings svg { width: 60px; height: 60px; display: block; }
   #gallery { position: fixed; inset: 0; background: #000; display: flex; flex-direction: column; }
   #gallery header { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; font-size: 40px; }
   #close { width: 80px; height: 80px; font-size: 48px; color: #fff; background: #333; border: 0; border-radius: 12px; }
   #grid { flex: 1; overflow-y: auto; padding: 8px 24px 24px; display: grid;
-    grid-template-columns: repeat(auto-fill, 96px); gap: 24px; justify-content: center; align-content: start; }
-  #grid img { width: 96px; height: 96px; border-radius: 8px; display: block; }
+    grid-template-columns: repeat(auto-fill, 192px); gap: 24px; justify-content: center; align-content: start; }
+  #grid img { width: 192px; height: 192px; border-radius: 12px; display: block; }
   #empty { font-size: 32px; color: #bbb; text-align: center; margin-top: 10vh; }
   [hidden] { display: none !important; }
 </style>
@@ -38,6 +41,7 @@
   <div id="weather" hidden><span id="wtext"></span><span id="icon"></span></div>
   <div id="carer" hidden></div>
   <img id="menu" src="silhouette.jpg" alt="Videos">
+  <div id="settings" aria-label="Settings"><svg viewBox="0 0 24 24"><path fill="#fff" d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></div>
   <div id="gallery" hidden>
     <header><span>Videos</span><button id="close" aria-label="Close">&#x2715;</button></header>
     <div id="grid"></div>
@@ -160,7 +164,7 @@ function openGallery() {
     document.getElementById('empty').hidden = names.length > 0;
     names.forEach(function (n) {
       var img = document.createElement('img');
-      img.src = '/gallery/' + encodeURIComponent(n) + '.jpg';
+      img.src = '/gallery/' + encodeURIComponent(n) + '.jpg?' + Date.now(); // pick up replaced thumbnails
       img.alt = n;
       img.onclick = function () {
         if (!window.HomeHQ) return;
@@ -174,6 +178,8 @@ function openGallery() {
 // Called by the kiosk app whenever it comes back to the page, e.g. after a video.
 window.videoDone = function () { if (!gallery.hidden) poke(); };
 document.getElementById('menu').onclick = openGallery;
+// Same menu as the two-finger hold (carer, launcher, settings, reload).
+document.getElementById('settings').onclick = function () { if (window.HomeHQ) window.HomeHQ.showControls(); };
 document.getElementById('close').onclick = closeGallery;
 grid.addEventListener('scroll', poke);
 gallery.addEventListener('touchstart', poke);

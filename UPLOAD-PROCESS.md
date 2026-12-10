@@ -10,7 +10,7 @@ adb connect $FRAME:5555
 scripts/push-videos.sh ~/Movies/"Beach day.mov"
 ```
 
-The script converts the video (H.264 MP4, at most 1280x720), makes a 96x96 thumbnail, copies
+The script converts the video (H.264 MP4, at most 1280x720), makes a 192x192 thumbnail, copies
 both to `/sdcard/Movies/gallery/` on the frame, and lists what is there. The video shows up the
 next time someone opens the gallery from the menu icon.
 
@@ -30,8 +30,8 @@ time.
 
 Without `--at`, the script skips the first 5 seconds of videos longer than 15 seconds (fade-ins,
 black frames, title cards), then ffmpeg's `thumbnail` filter picks the most typical of the next
-100 frames (about 3-4 seconds). The frame is scaled so its short side is 96 px and the centre is
-cropped to 96x96, so the edges of wide videos are cut off.
+100 frames (about 3-4 seconds). The frame is scaled so its short side is 192 px and the centre is
+cropped to 192x192, so the edges of wide videos are cut off.
 
 ## Tips
 

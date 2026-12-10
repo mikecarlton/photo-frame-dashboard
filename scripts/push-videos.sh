@@ -2,7 +2,7 @@
 # Converts videos for the frame's gallery and copies them over ADB.
 #   scripts/push-videos.sh [--at SECONDS|MM:SS] video...
 # Each video becomes <name>.mp4 (H.264 + AAC, at most 1280x720, hardware-decoded on RK3126)
-# and <name>.jpg (96x96 thumbnail) in /sdcard/Movies/gallery/ on the frame. --at picks the
+# and <name>.jpg (192x192 thumbnail) in /sdcard/Movies/gallery/ on the frame. --at picks the
 # thumbnail frame for every video given; otherwise ffmpeg picks a representative frame.
 # Remove one: adb shell rm /sdcard/Movies/gallery/<name>.mp4 /sdcard/Movies/gallery/<name>.jpg
 # Uses ANDROID_SERIAL if set (e.g. <frame-ip>:5555).
@@ -27,7 +27,7 @@ for src in "$@"; do
     -c:v libx264 -profile:v high -level 4.0 -pix_fmt yuv420p -preset slow -crf 23 \
     -maxrate 3M -bufsize 6M -c:a aac -b:a 128k -ac 2 -movflags +faststart "$TMP/$name.mp4"
 
-  crop="scale=96:96:force_original_aspect_ratio=increase,crop=96:96"
+  crop="scale=192:192:force_original_aspect_ratio=increase,crop=192:192"
   if [ -n "$AT" ]; then
     ffmpeg -hide_banner -loglevel error -y -ss "$AT" -i "$TMP/$name.mp4" -frames:v 1 -vf "$crop" -q:v 3 "$TMP/$name.jpg"
   else

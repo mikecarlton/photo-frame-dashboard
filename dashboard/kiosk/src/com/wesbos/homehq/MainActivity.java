@@ -237,6 +237,11 @@ public class MainActivity extends Activity {
         handler.post(() -> startActivity(new Intent(MainActivity.this, VideoActivity.class)
             .putExtra(VideoActivity.EXTRA_FILE, name)));
       }
+
+      @JavascriptInterface
+      public void showControls() {
+        handler.post(showControls);
+      }
     }, "HomeHQ");
     // Keep navigation inside the kiosk. When the kiosk starts at boot before Wi-Fi is up, the
     // first load fails and would stay on the error page, so retry failed main-frame loads.
